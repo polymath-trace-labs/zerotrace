@@ -1,0 +1,66 @@
+<#
+Blocks ICMPv4 Timestamp traffic
+- Inbound:  ICMP Type 13 (Timestamp Request)
+- Outbound: ICMP Type 14 (Timestamp Reply)
+
+Written by: Polymath Maldonado
+#>
+
+# -------------------------------
+# Variables
+# -------------------------------
+$ruleGroup = "ICMP Hardening"
+
+$inboundRuleName  = "Block ICMPv4 Timestamp Request (Type 13) - Inbound"
+$outboundRuleName = "Block ICMPv4 Timestamp Reply (Type 14) - Outbound"
+
+# -------------------------------
+# Verify existing rules (RUN FIRST)
+# -------------------------------
+$existingInboundRule  = Get-NetFirewallRule -DisplayName $inboundRuleName -ErrorAction SilentlyContinue
+$existingOutboundRule = Get-NetFirewallRule -DisplayName $outboundRuleName -ErrorAction SilentlyContinue
+
+if ($existingInboundRule -and $existingOutboundRule) {
+    Write-Host "ICMP timestamp firewall rules already exist. No changes required." -ForegroundColor Yellow
+    return
+}
+
+Write-Host "Creating missing ICMP timestamp firewall rules..." -ForegroundColor Cyan
+
+# -------------------------------
+# Create inbound rule (Type 13)
+# -------------------------------
+if (-not $existingInboundRule) {
+    New-NetFirewallRule `
+        -DisplayName $inboundRuleName `
+        -Group $ruleGroup `
+        -Direction Inbound `
+        -Action Block `
+        -Enabled True `
+        -Profile Any `
+        -Protocol ICMPv4 `
+        -IcmpType 13 `
+        -Description "Blocks inbound ICMPv4 timestamp requests (Type 13)."
+
+    Write-Host "Inbound rule created." -ForegroundColor Green
+}
+
+# -------------------------------
+# Create outbound rule (Type 14)
+# -------------------------------
+if (-not $existingOutboundRule) {
+    New-NetFirewallRule `
+        -DisplayName $outboundRuleName `
+        -Group $ruleGroup `
+        -Direction Outbound `
+        -Action Block `
+        -Enabled True `
+        -Profile Any `
+        -Protocol ICMPv4 `
+        -IcmpType 14 `
+        -Description "Blocks outbound ICMPv4 timestamp replies (Type 14)."
+
+    Write-Host "Outbound rule created." -ForegroundColor Green
+}
+
+Write-Host "ICMP timestamp filtering is enforced." -ForegroundColor Cyan
